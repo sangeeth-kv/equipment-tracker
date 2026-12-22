@@ -12,7 +12,7 @@ const envSchema = z.object(
     }
 )
 
-console.log(envSchema)
+
 
 const parsedEnv=envSchema.safeParse(process.env);
 
