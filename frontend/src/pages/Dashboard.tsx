@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Plus, AlertCircle, RefreshCw } from "lucide-react";
-
+import { toast } from "sonner";
+import { z } from "zod";
+import { equipmentFormSchema } from "../validators/equipment.validator";
 import {
     useGetAllEquipment,
     useCreateEquipment,
@@ -16,6 +18,7 @@ import { Footer } from "../components/layout/Footer";
 import type { Equipment } from "../types/equipment.types";
 import { EquipmentFormModal } from "../components/equipment/EquipmentFormModal";
 import { DeleteConfirmModal } from "../components/common/DeleteConfirmModal";
+import { useEquipmentSocket } from "../hooks/useEquipmentSocket";
 
 export function DashBoard() {
     const [search, setSearch] = useState("");
@@ -23,9 +26,11 @@ export function DashBoard() {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [selectedEquipment, setSelectedEquipment] = useState<Equipment | null>(null);
     const [deleteTarget, setDeleteTarget] =useState<Equipment | null>(null);
+    const [errors, setErrors] = useState<{ name?: string; type?: string; status?: string;}>({});
     const createMutation = useCreateEquipment();
     const updateMutation = useUpdateEquipment();
     const deleteMutation = useDeleteEquipment();
+    const { isConnected } = useEquipmentSocket();
 
     const handleCreate = () => {
         setSelectedEquipment(null);
@@ -38,18 +43,80 @@ export function DashBoard() {
     const handleClose = () => {
         setIsFormOpen(false);
         setSelectedEquipment(null);
+        setErrors({});
     }
     const handleDelete = (item: Equipment) => {
         setDeleteTarget(item);
     }
 
-    const handleSubmit = ()=>{
+    const handleSubmit: React.FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
 
-    }
+        const formData = new FormData(event.currentTarget);
 
-    const handleConfirmDelete = ()=>{
+        const data = Object.fromEntries(formData.entries());
 
-    }
+        const result = equipmentFormSchema.safeParse(data);
+
+        console.log("result after form submission : ",result);
+        
+        if (!result.success) {
+             const fieldErrors = z.flattenError(result.error).fieldErrors;
+
+            setErrors({
+                name: fieldErrors.name?.[0] ?? "",
+                type: fieldErrors.type?.[0] ?? "",
+                status: fieldErrors.status?.[0] ?? "",
+            });
+
+            return;
+        }
+
+        setErrors({});
+
+        if(selectedEquipment){
+            updateMutation.mutate(
+                {
+                    id: selectedEquipment._id,
+                    data: result.data,
+                },
+                {
+                    onSuccess: () => {
+                        toast.success("Equipment updated successfully");
+                        handleClose();
+                    },
+                    onError: () => {
+                        toast.error("Failed to update equipment");
+                    },
+                }
+            );
+        }else{
+            createMutation.mutate(result.data, {
+                onSuccess: () => {
+                    toast.success("Equipment created successfully");
+                    handleClose();
+                },
+                onError: () => {
+                    toast.error("Failed to create equipment");
+                }, 
+            });
+        }
+
+    };
+
+    const handleConfirmDelete = () => {
+        if (!deleteTarget) return;
+    
+        deleteMutation.mutate(deleteTarget._id, {
+            onSuccess: () => {
+                toast.success("Equipment deleted successfully");
+                setDeleteTarget(null);
+            },
+            onError: () => {
+                toast.error("Failed to delete equipment");
+            },
+        });
+    };
 
     const {
         data: equipment = [],
@@ -72,11 +139,10 @@ export function DashBoard() {
         return matchesSearch && matchesStatus;
     });
 
-    console.log(isFormOpen)
-
     return (
         <div className="flex min-h-screen flex-col bg-background">
-            <Header />
+            
+            <Header isConnected={isConnected} />
 
             {isFormOpen && (
                 <EquipmentFormModal
@@ -87,6 +153,7 @@ export function DashBoard() {
                     }
                     onClose={handleClose}
                     onSubmit={handleSubmit}
+                    errors={errors}
                 />
                 )
             }
