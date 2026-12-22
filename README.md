@@ -272,13 +272,13 @@ http://localhost:5000/api
 
 ### Frontend
 
-- [ ] Frontend initialization
-- [ ] Equipment listing
-- [ ] Add equipment form
-- [ ] Edit equipment
-- [ ] Delete equipment
-- [ ] Socket.IO client integration
-- [ ] Real-time UI synchronization
+- [x] Frontend initialization
+- [] Equipment listing
+- [] Add equipment form
+- [] Edit equipment
+- [] Delete equipment
+- [] Socket.IO client integration
+- [] Real-time UI synchronization
 
 ### Bonus Features
 
