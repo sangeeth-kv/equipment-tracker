@@ -1,6 +1,8 @@
 import express from "express";
 import helmet from "helmet";
 import { corsMiddleware } from "./middlewares/corsMiddleware.js";
+import { errorHandle } from "./middlewares/errorHandlerMiddleware.js";
+import equipmentRoutes from "./routes/equipment.routes.js";
 
 
 const app = express();
@@ -16,5 +18,11 @@ app.get("/health", (req, res) => {
     "message":"API ruinning"
   })
 });
+
+
+app.use("/api/equipment",equipmentRoutes)
+
+
+app.use(errorHandle)
 
 export default app;
