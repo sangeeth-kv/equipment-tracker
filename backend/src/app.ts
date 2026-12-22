@@ -2,8 +2,8 @@ import express from "express";
 import helmet from "helmet";
 import { corsMiddleware } from "./middlewares/corsMiddleware.js";
 import { errorHandle } from "./middlewares/errorHandlerMiddleware.js";
-import equipmentRoutes from "./routes/equipment.routes.js";
-
+import {createEquipmentRouter} from "./routes/equipment.routes.js";
+import type { Server } from "socket.io";
 
 const app = express();
 app.use(corsMiddleware);
@@ -20,9 +20,13 @@ app.get("/health", (req, res) => {
 });
 
 
-app.use("/api/equipment",equipmentRoutes)
+export const registerRoutes = (io: Server) => {
+    
+    app.use("/api/equipment", createEquipmentRouter(io));
+
+    app.use(errorHandle);
+};
 
 
-app.use(errorHandle)
 
 export default app;

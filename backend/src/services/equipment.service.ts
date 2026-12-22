@@ -1,21 +1,26 @@
 import type { EquipmentRepo } from "../repositories/equipment.repository.js";
 import type {CreateEquipmentInput,UpdateEquipmentInput} from "../validators/equipment.validator.js";
 import { AppError } from "../utils/AppError.js";
+import type { EquipmentSocket } from "../sockets/equipment.socket.js";
 
 
 export class EquipmentService {
 
     private readonly equipmentRepo:EquipmentRepo;
+    private readonly equipmentSocket: EquipmentSocket;
 
-    constructor(equipmentRepo:EquipmentRepo){
+    constructor(equipmentRepo:EquipmentRepo,equipmentSocket:EquipmentSocket){
         this.equipmentRepo=equipmentRepo;
+         this.equipmentSocket = equipmentSocket;
     }
 
     async createEquipment(data:CreateEquipmentInput){
 
-        return await this.equipmentRepo.create(data)
+        const equipment = await this.equipmentRepo.create(data);
 
+        this.equipmentSocket.created(equipment);
 
+        return equipment;
     }
 
     async getAllEquipment(){
@@ -45,6 +50,8 @@ export class EquipmentService {
             throw new AppError("Equipment not found", 404);
         }
 
+        this.equipmentSocket.updated(updateEquip);
+
         return updateEquip;
 
     }
@@ -56,6 +63,8 @@ export class EquipmentService {
         if(!delEquip){
            throw new AppError("Equipment not found",404);
         }
+
+        this.equipmentSocket.deleted(id);
 
         return delEquip;
     }
