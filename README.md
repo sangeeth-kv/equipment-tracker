@@ -335,5 +335,3 @@ and real-time integration.
 ## Author
 
 **Sangeeth KV**
-
-Full Stack Developer
