@@ -4,19 +4,26 @@ import { EquipmentService } from "../services/equipment.service.js";
 import { EquipmentRepo } from "../repositories/equipment.repository.js";
 import { validate } from "../middlewares/validateMiddleware.js";
 import {createEquipmentSchema,updateEquipmentSchema,equipmentIdSchema} from "../validators/equipment.validator.js";
+import { EquipmentSocket } from "../sockets/equipment.socket.js";
+import type { Server } from "socket.io";
 
 
-const router=Router()
-const equipmentRepo=new EquipmentRepo()
-const equipmentService=new EquipmentService(equipmentRepo)
-const equipmentController=new EquipmentController(equipmentService)
+export const createEquipmentRouter = (io: Server) => {
+    const router = Router();
 
+    const equipmentRepo = new EquipmentRepo();
+    
+    const equipmentSocket = new EquipmentSocket(io);
 
-router.post("/",validate(createEquipmentSchema),equipmentController.createEquipment);
-router.get("/",equipmentController.getAllEquipment)
-router.get("/:id",validate(equipmentIdSchema,"params"),equipmentController.getEquipmentById)
-router.patch("/:id",validate(equipmentIdSchema,"params"),validate(updateEquipmentSchema,"body"),equipmentController.updateEquipment)
-router.delete("/:id",validate(equipmentIdSchema,"params"),equipmentController.deleteEquipment)
+    const equipmentService = new EquipmentService(equipmentRepo,equipmentSocket);
 
+    const equipmentController = new EquipmentController(equipmentService);
 
-export default router;
+    router.post("/",validate(createEquipmentSchema),equipmentController.createEquipment);
+    router.get("/",equipmentController.getAllEquipment)
+    router.get("/:id",validate(equipmentIdSchema,"params"),equipmentController.getEquipmentById)
+    router.patch("/:id",validate(equipmentIdSchema,"params"),validate(updateEquipmentSchema,"body"),equipmentController.updateEquipment)
+    router.delete("/:id",validate(equipmentIdSchema,"params"),equipmentController.deleteEquipment)
+
+    return router;
+};
