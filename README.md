@@ -1,337 +1,143 @@
 # Equipment Tracker
 
-## Project Overview
+Operators share one equipment inventory. When someone changes a camera from Available to In Use, connected dashboards update the row and status counts without a page refresh.
 
-Equipment Tracker is a full-stack web application designed to manage and
-monitor equipment and its operational status in real time.
+## Run with Docker Compose
 
-The application allows users to add, view, update and delete equipment
-through RESTful APIs backed by MongoDB. Socket.IO is integrated to support
-real-time equipment status synchronization across connected clients.
+Start Docker Desktop or Docker Engine with Compose v2. Open a terminal at the repository root, alongside `docker-compose.yml`. Docker runs MongoDB, the Express API and the React frontend served by Nginx.
 
-## Features
+1. Create `backend/.env` using the settings below. For a fresh installation, replace the JWT placeholder with a private random value. If you already have an environment file, keep your existing values.
 
-### Core Features
+   ```dotenv
+   PORT=5000
+   NODE_ENV=development
+   MONGO_URI=mongodb://127.0.0.1:27017/equipment_tracker
+   CLIENT_URL=http://localhost:5173
+   JWT_SECRET=REPLACE_WITH_A_RANDOM_SECRET
+   JWT_EXPIRES_IN=3600
+   SEED_USER_NAME=Admin
+   SEED_USER_EMAIL=admin@example.com
+   SEED_USER_PASSWORD=admin@123
+   SEED_USER_2_NAME=User
+   SEED_USER_2_EMAIL=user@example.com
+   SEED_USER_2_PASSWORD=user@123
+   ```
 
-- [x] Add equipment (API)
-- [x] View equipment (API)
-- [x] Retrieve equipment by ID
-- [x] Update equipment (API)
-- [x] Delete equipment (API)
-- [x] Server-side request validation
-- [x] Centralized error handling
-- [x] Socket.IO backend integration
-- [ ] Real-time equipment status synchronization across browser tabs
-- [ ] Frontend user interface
+   Generate a secret with a password manager or run this command with Node.js and copy the output into `JWT_SECRET`. Keep `.env` out of Git. The token lifetime is in seconds.
 
-### Bonus Features
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(64).toString('hex'))"
+   ```
 
-- [ ] User authentication
-- [ ] Docker containerization
+2. Start the services from the repository root.
 
-## Technology Stack
+   ```sh
+   docker compose up --build -d
+   docker compose ps
+   ```
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | React.js (Planned) |
-| Backend | Node.js, Express.js |
-| Programming Language | TypeScript |
-| Database | MongoDB |
-| ODM | Mongoose |
-| Validation | Zod |
-| Real-time Communication | Socket.IO |
-| Security Middleware | Helmet, CORS |
-| Environment Configuration | dotenv |
-| API Testing | Postman |
-| Containerization | Docker (Planned) |
+3. Once MongoDB and the backend report healthy and the frontend is running, open [http://localhost:8080](http://localhost:8080). Compose overrides the database host with `mongo` and the browser origin with `http://localhost:8080`. Nginx forwards `/api/` and `/socket.io/` to the backend.
 
-## Project Structure
+### Local demo accounts
 
-```text
-equipment-tracker/
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── constants/
-│   │   ├── controllers/
-│   │   ├── middlewares/
-│   │   ├── models/
-│   │   ├── repositories/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── sockets/
-│   │   ├── utils/
-│   │   ├── validators/
-│   │   ├── app.ts
-│   │   └── server.ts
-│   ├── package.json
-│   └── tsconfig.json
-├── docs/
-│   ├── API_DESIGN.md
-│   └── DATABASE_DESIGN.md
-├── .gitignore
-└── README.md
-```
+The startup script seeds missing users. These example credentials are for a fresh local demo only. Both accounts can manage the same records. Admin and User are display names with equal permissions.
 
-## Architecture
+| Name | Email | Password |
+| --- | --- | --- |
+| Admin | admin@example.com | `admin@123` |
+| User | user@example.com | `user@123` |
 
-The backend follows a layered architecture with dependency injection to
-maintain separation of concerns, readability and maintainability.
+Existing accounts keep their original passwords. Changing a seed password in the environment does not reset an existing user's password.
 
-```mermaid
-flowchart TD
-    A[Client] --> B[Routes]
-    B --> C[Validation Middleware]
-    C --> D[Controller]
-    D --> E[Service]
-    E --> F[Repository]
-    F --> G[(MongoDB)]
-    E -.-> H[Socket.IO]
-    H -.-> I[Connected Clients]
-```
+### Verify live updates
 
-### Responsibilities
+1. Sign in and open the dashboard in two tabs. For a second operator, use a private window and sign in with the other account.
+2. Add **Underwater Camera** with type **Camera** and status **Available**. Confirm it appears in both views.
+3. Change the status to **In Use** in the second view. Check the badge and counts in the first view without refreshing.
+4. Search by name or type, filter by status, then clear the filters. Edit the name and confirm deletion to test the remaining actions.
 
-| Layer | Responsibility |
-|-------|----------------|
-| Routes | Define API endpoints and register middleware |
-| Middleware | Handle request validation and errors |
-| Controller | Handle HTTP requests and responses |
-| Service | Handle business logic |
-| Repository | Handle database operations |
-| Model | Define database schemas and constraints |
-| Socket.IO | Support real-time communication |
-| Config | Manage environment variables and database connections |
-| Utils | Provide reusable utility functions |
+### Stop and restart
 
-## Getting Started
+Run `docker compose down` to stop the application. The named MongoDB volume retains records. Run `docker compose up -d` to restart. Adding `-v` to the shutdown command deletes the volume and its data.
 
-### Prerequisites
+## Run locally without Docker
 
-Ensure the following software is installed on your system.
+Use Node.js 24, npm and a running MongoDB instance. The backend reads the same `backend/.env` shown above. A local database and the Compose database have separate records. Seed each database before its first login.
 
-- Node.js (LTS)
-- npm
-- MongoDB (Local or MongoDB Atlas)
-- Git
-- Postman (Optional)
+**Terminal 1 — backend** (from the repository root)
 
-### Installation
-
-#### 1. Clone the repository
-
-```bash
-git clone <repository-url>
-```
-
-#### 2. Navigate to the project directory
-
-```bash
-cd <project-folder>
-```
-
-#### 3. Switch to the backend development branch
-
-```bash
-git switch feature/backendAPIs
-```
-
-#### 4. Navigate to the backend directory
-
-```bash
+```sh
 cd backend
-```
-
-#### 5. Install dependencies
-
-```bash
-npm install
-```
-
-### Environment Variables
-
-Create a `.env` file inside the backend directory.
-
-```env
-PORT=5000
-NODE_ENV=dev
-MONGO_URI=mongodb://127.0.0.1:27017/equipment_tracker
-CLIENT_URL=http://localhost:5173
-```
-
-| Variable | Description | Example |
-|----------|-------------|---------|
-| PORT | Backend server port | 5000 |
-| NODE_ENV | Application environment | dev |
-| MONGO_URI | MongoDB connection string | mongodb://127.0.0.1:27017/equipment_tracker |
-| CLIENT_URL | Allowed frontend origin | http://localhost:5173 |
-
-> Ensure MongoDB is running before starting the backend server.
-> If using MongoDB Atlas, replace MONGO_URI with your connection string.
-
-### Running the Application
-
-#### Backend
-
-Start the development server.
-
-```bash
+npm ci
+npx tsx src/scripts/seed.ts
 npm run dev
 ```
 
-The backend server will be available at:
+Check [the API health endpoint](http://localhost:5000/health).
 
-```text
-http://localhost:5000
+**Terminal 2 — frontend** (from the repository root)
+
+Create `frontend/.env` with these values.
+
+```dotenv
+VITE_API_URL=http://localhost:5000/api
+VITE_SOCKET_URL=http://localhost:5000
 ```
 
-#### Build the Application
-
-```bash
-npm run build
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
 
-#### Run the Compiled Application
+Open [http://localhost:5173](http://localhost:5173). Use the same hostname for both services so the browser sends the login cookie consistently.
 
-```bash
-npm start
+## Architecture
+
+| Component | Responsibility |
+| --- | --- |
+| React, TypeScript and Tailwind CSS | Dashboard, forms, search and status filters |
+| Axios and TanStack Query | HTTP requests, session state and inventory cache |
+| Express, Zod and Mongoose | Authentication, validation and persistent CRUD operations |
+| Socket.IO | Broadcasts successful changes to connected clients |
+| MongoDB | Stores equipment and user accounts |
+
+The router injects the repository and event publisher into the service. Controllers pass validated requests to the service. After a successful write, the service broadcasts the change and returns the saved result.
+
+```mermaid
+flowchart TD
+    A[Dashboard] -->|HTTP request| B[Express middleware]
+    B --> C[Controller]
+    C --> D[Equipment service]
+    D --> E[Repository]
+    E --> F[(MongoDB)]
+    F -->|Write result| E
+    E --> D
+    D -->|Successful change| G[Socket.IO]
+    G --> H[Connected dashboards]
 ```
 
-### Available Scripts
+## Build and troubleshoot
 
-| Command | Description |
-|---------|-------------|
-| npm install | Install project dependencies |
-| npm run dev | Start the development server with auto-reload |
-| npm run build | Compile TypeScript into JavaScript |
-| npm start | Start the compiled application |
+| Task | Directory | Command |
+| --- | --- | --- |
+| Check TypeScript | backend | `npm run typecheck` |
+| Compile the API | backend | `npm run build` |
+| Run compiled API | backend | `npm start` |
+| Build the frontend | frontend | `npm run build` |
+| Inspect startup and seeding | repository root | `docker compose logs backend` |
 
-#### Frontend
+If login fails, check the login request in the browser's Network panel. A 401 indicates rejected credentials. A 502 points to the upstream backend. To check which Docker accounts exist without printing password hashes, run the following from the repository root.
 
-Frontend development is pending. Setup instructions will be added
-after implementation.
-
-### Running with Docker
-
-Docker configuration is planned as part of the bonus features.
-
-## API Endpoints
-
-Base URL:
-
-```text
-http://localhost:5000/api
+```sh
+docker compose exec mongo mongosh equipment_tracker --quiet --eval "db.users.find({}, {name:1,email:1,_id:0}).toArray()"
 ```
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | /equipment | Create equipment |
-| GET | /equipment | Retrieve all equipment |
-| GET | /equipment/:id | Retrieve equipment by ID |
-| PATCH | /equipment/:id | Update equipment |
-| DELETE | /equipment/:id | Delete equipment |
+If live updates stop, check the connection indicator, sign in again and verify that the Socket.IO connection uses the same host as the dashboard.
 
-## Equipment Status
+## Reference
 
-| Status | Description |
-|--------|-------------|
-| AVAILABLE | Equipment is available for use |
-| IN_USE | Equipment is currently in use |
-| PENDING | Equipment is awaiting action |
-| DAMAGED | Equipment is damaged |
-| MAINTENANCE | Equipment is under maintenance |
+- [API endpoints, authentication and Socket.IO events](docs/API_DESIGN.md)
+- [Database fields, indexes and seed behavior](docs/DATABASE_DESIGN.md)
 
-## Documentation
-
-- [API Design](./docs/API_DESIGN.md)
-- [Database Design](./docs/DATABASE_DESIGN.md)
-
-## Development Progress
-
-### Backend
-
-- [x] Project initialization
-- [x] TypeScript configuration
-- [x] Express server configuration
-- [x] Environment variable validation
-- [x] MongoDB connection
-- [x] Equipment database schema
-- [x] Request validation using Zod
-- [x] Repository layer
-- [x] Service layer
-- [x] Controller layer
-- [x] Dependency injection
-- [x] Equipment CRUD APIs
-- [x] Centralized error handling
-- [x] Reusable API response utility
-- [x] CORS configuration
-- [x] Helmet integration
-- [x] Socket.IO server integration
-- [x] Graceful server shutdown
-- [x] Manual CRUD API testing using Postman
-
-### Frontend
-
-- [x] Frontend initialization
-- [X] Equipment listing
-- [x] Add equipment form
-- [x] Edit equipment
-- [x] Delete equipment
-- [x] Socket.IO client integration
-- [x] Real-time UI synchronization
-
-### Bonus Features
-
-- [ ] User authentication
-- [ ] Docker configuration
-
-### Documentation and Testing
-
-- [x] API documentation
-- [x] Database documentation
-- [x] Backend setup instructions
-- [x] End-to-end testing
-- [x] Cross-tab real-time synchronization testing
-- [ ] Demo video
-
-## Testing
-
-The backend CRUD APIs have been manually tested using Postman.
-
-### Create Equipment
-
-**Method:** POST
-
-**Endpoint:** `/api/equipment`
-
-**Request Body:**
-
-```json
-{
-  "name": "Underwater Camera",
-  "type": "Camera",
-  "status": "AVAILABLE"
-}
-```
-
-### Retrieve All Equipment
-
-**Method:** GET
-
-**Endpoint:** `/api/equipment`
-
-```bash
-curl http://localhost:5000/api/equipment
-```
-
-For detailed request bodies, response examples and validation errors,
-refer to the [API Documentation](./docs/API_DESIGN.md).
-
-## Demo
-
-A demonstration video will be added after completing the frontend
-and real-time integration.
-
-## Author
-
-**Sangeeth KV**
+**Author** Sangeeth KV
