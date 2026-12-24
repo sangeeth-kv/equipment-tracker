@@ -13,7 +13,7 @@ const equipmentSchema = new Schema(
             minlength: 2,
             maxLength:100
         },
-
+        
 
         type:{
             type:String,

@@ -80,10 +80,6 @@ export function EquipmentTable({
                                         <p className="text-sm font-semibold text-slate-800">
                                             {item.name}
                                         </p>
-
-                                        <p className="mt-1 text-xs text-slate-400">
-                                            #{item._id.slice(-6).toUpperCase()}
-                                        </p>
                                     </div>
                                 </div>
                             </td>
