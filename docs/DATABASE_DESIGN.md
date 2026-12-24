@@ -1,48 +1,36 @@
-# Equipment Tracker — Database Design
+# Equipment Tracker database design
 
-## Data model
+The application uses Mongoose to access the MongoDB database `equipment_tracker`. All authenticated operators share one inventory. The user and equipment models have no ownership relationship.
 
-The application uses MongoDB with Mongoose. Each document represents one physical item and stores its current status. Two cameras can share a name and type. The application uses `_id` to identify the exact camera to retrieve, update or delete.
+## Equipment
 
-| Property | Value |
+Each document represents one physical item. Two cameras can share the same name and type. The API identifies each by its unique `_id`.
+
+| Field | Stored type | Meaning and constraints |
+| --- | --- | --- |
+| `_id` | ObjectId | Generated identifier with a unique index |
+| `name` | String | Required, trimmed, 2–100 characters |
+| `type` | String | Required by the model. The API trims and enforces 2–50 characters. |
+| `status` | String | Required enum. The model defaults to `AVAILABLE` when omitted. The create API requires an explicit status. |
+| `createdAt` | Date | Creation time |
+| `updatedAt` | Date | Most recent timestamped write |
+| `__v` | Number | Mongoose version key, initially zero |
+
+Mongoose manages the dates through `timestamps: true`. The repository uses `$set` and `runValidators: true` for updates and returns the updated document. Direct database writes bypass application validation.
+
+| Status | Meaning |
 | --- | --- |
-| Mongoose model | `Equipment` |
-| Exported model | `EquipmentModel` |
-| Collection | `equipment` under default Mongoose naming |
-| TypeScript type | `Equipment`, inferred with `InferSchemaType<typeof equipmentSchema>` |
-| Relationships | No references to other collections |
-
-## Document fields
-
-| Field | BSON type | Source | Rules |
-| --- | --- | --- | --- |
-| `_id` | ObjectId | Mongoose | Generated for each new document. MongoDB enforces uniqueness. |
-| `name` | String | Application | Required. Mongoose trims leading and trailing whitespace before checking the 2–100 character limit. |
-| `type` | String | Application | Required. The schema specifies no trimming or length limits. |
-| `status` | String | Application or default | Required. Must match a value in `EquipmentStatus`. Defaults to `AVAILABLE` when undefined. |
-| `createdAt` | Date | Mongoose | Records when the document was created. |
-| `updatedAt` | Date | Mongoose | Records the most recent timestamped write. |
-| `__v` | Number | Mongoose | Version key, initially `0`. It does not count every update. |
-
-The schema enables both date fields with `timestamps: true`. A status change replaces the previous value. The document retains no history of earlier statuses or who changed them.
-
-## Equipment status
-
-The schema uses `Object.values(EquipmentStatus)` to validate the status. The API documents five case-sensitive values.
-
-| Value | Meaning |
-| --- | --- |
-| `PENDING` | Awaiting action |
 | `AVAILABLE` | Ready for use |
 | `IN_USE` | Currently in use |
-| `DAMAGED` | Reported as damaged |
+| `PENDING` | Awaiting action |
 | `MAINTENANCE` | Under maintenance |
+| `DAMAGED` | Reported as damaged |
 
-The enum limits which values can be stored. The schema defines no restrictions on transitions between them.
+The model stores the current status. It allows transitions between any two listed values and keeps no history of previous statuses or operators.
 
-## Example document
+### Example equipment document
 
-This MongoDB Extended JSON example shows the camera after its status changed from `AVAILABLE` to `DAMAGED`. The API serializes the ObjectId and dates as strings.
+This MongoDB Extended JSON example shows the camera after the [API walkthrough](API_DESIGN.md) updates its status. HTTP responses serialize the ObjectId and dates as strings.
 
 ```json
 {
@@ -56,17 +44,25 @@ This MongoDB Extended JSON example shows the camera after its status changed fro
 }
 ```
 
-## Validation by layer
+## Users
 
-The [API documentation](./API_DESIGN.md) describes the request rules. Two differences matter when writing directly through the model.
-
-| Field | POST request | Mongoose model |
+| Field | Stored type | Meaning and constraints |
 | --- | --- | --- |
-| `type` | Requires 2–50 characters | Requires a nonempty string. A one-character value passes model validation. |
-| `status` | Requires an explicit value | Supplies `AVAILABLE` if omitted. Explicit `null` fails required validation. |
+| `_id` | ObjectId | Unique identifier used in the JWT |
+| `name` | String | Required, trimmed display name |
+| `email` | String | Required, trimmed, lowercased and indexed for uniqueness |
+| `password` | String | Required bcrypt hash, excluded from ordinary queries with `select: false` |
+| `createdAt`, `updatedAt` | Date | Mongoose timestamps |
 
-Mongoose applies these rules in the application. Direct MongoDB writes bypass Mongoose. For query updates such as `findByIdAndUpdate`, use `runValidators: true` to validate the updated fields.
+The login repository explicitly selects the password hash to verify credentials. The profile response excludes the hash. Admin and User are account names. No role field controls inventory access.
 
-## Indexes and uniqueness
+## Seeding and storage
 
-MongoDB creates a unique index on `_id`. It supports the API's single-item reads, updates and deletes. The schema declares no additional indexes or uniqueness constraints.
+The [setup guide](../README.md) defines two sets of seed variables. The seeder checks each email independently, skips existing accounts and hashes passwords before inserting missing users. Rerunning it preserves existing passwords and inventory.
+
+| Run mode | Database address | Storage |
+| --- | --- | --- |
+| Docker Compose | `mongo:27017` within the Compose network | Named volume `mongo_data` mounted at `/data/db` |
+| Local development | `127.0.0.1:27017` by default | Local MongoDB data directory |
+
+To verify persistence, create a uniquely named test item, run `docker compose down`, then `docker compose up -d`. Sign in again and search for that item. Avoid the `-v` flag when preserving the database.

@@ -14,6 +14,9 @@ const envSchema = z.object(
         SEED_USER_PASSWORD:z.string(),
         JWT_SECRET:z.string(),
         JWT_EXPIRES_IN:z.coerce.number().int().positive().default(3600),
+        SEED_USER_2_NAME:z.string(),
+        SEED_USER_2_EMAIL:z.string(),
+        SEED_USER_2_PASSWORD:z.string(),
     }
 )
 

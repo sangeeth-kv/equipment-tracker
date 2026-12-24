@@ -3,33 +3,49 @@ import { UserModel } from "../models/user.model.js";
 import { connectDB, disconnectDB } from "../config/database.js";
 import { env } from "../config/env.js";
 
-
-const seedUser = async (): Promise<void> => {
+const seedUsers = async (): Promise<void> => {
     try {
         await connectDB();
 
-        // Check existing user
-        const user=await UserModel.findOne({email: env.SEED_USER_EMAIL});
+        const users = [
+            {
+                name: env.SEED_USER_NAME,
+                email: env.SEED_USER_EMAIL,
+                password: env.SEED_USER_PASSWORD,
+            },
+            {
+                name: env.SEED_USER_2_NAME,
+                email: env.SEED_USER_2_EMAIL,
+                password: env.SEED_USER_2_PASSWORD,
+            },
+        ];
 
-        // Return early if user exists
-        if(user){
-            console.log("user already exists in script.");
-            return;
+        for (const user of users) {
+            const existingUser = await UserModel.findOne({
+                email: user.email,
+            });
+
+            if (existingUser) {
+                console.log(`${user.email} already exists. Skipping.`);
+                continue;
+            }
+
+            const hashedPassword = await bcrypt.hash(user.password, 12);
+
+            await UserModel.create({
+                name: user.name,
+                email: user.email,
+                password: hashedPassword,
+            });
+
+            console.log(`${user.email} created successfully.`);
         }
-
-        const hashedPassword = await bcrypt.hash(env.SEED_USER_PASSWORD,12);
-
-        // Create user
-        await UserModel.create({name:env.SEED_USER_NAME,email:env.SEED_USER_EMAIL,password:hashedPassword})
-
-        // Log success
-        console.log("USER CREATED")
     } catch (error) {
-        console.error("Seeding failed", error);
+        console.error("Seeding failed:", error);
         process.exitCode = 1;
     } finally {
         await disconnectDB();
     }
 };
 
-void seedUser();
+void seedUsers();

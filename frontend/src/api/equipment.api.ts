@@ -2,11 +2,7 @@ import apiClient from "./axios";
 
 import type { ApiResponse } from "../types/api.types";
 
-import type {
-    Equipment,
-    CreateEquipmentInput,
-    UpdateEquipmentInput,
-} from "../types/equipment.types";
+import type {Equipment,CreateEquipmentInput,UpdateEquipmentInput,} from "../types/equipment.types";
 
 export const getAllEquipment=async () => {
 
@@ -28,7 +24,7 @@ export const getEquipmentById=async (id:string) => {
 }
 
 
-export const createEquipment=async (data:UpdateEquipmentInput) => {
+export const createEquipment=async (data:CreateEquipmentInput) => {
 
     const response=await apiClient.post<ApiResponse<Equipment>>(
         `/equipment`,data
